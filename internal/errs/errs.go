@@ -1,7 +1,13 @@
 // Package errs is the one kind of failure this pipeline reports.
 //
 // Every failure carries a code; the code decides the status the runner leaves with,
-// and it also decides whether a step may be tried again.
+// and it also decides whether a step may be tried again. Both of those are answered
+// by asking the standard matching whether a failure counts as a given kind, so the
+// value that stands for a kind has to be **one** value for the whole run of the
+// program: a kind is represented by a package level error created once, and the
+// accessor hands back that very value. Build a fresh value each time it is asked for
+// and nothing can ever be matched against it - two errors created from the same text
+// are two different errors - so every question about a failure's kind comes back no.
 package errs
 
 import (
@@ -63,7 +69,8 @@ var exits = map[Code]int{
 	CodeInternal: 1,
 }
 
-// The sentence that stands for each kind.
+// The value that stands for each kind. These are created once, when the program
+// starts, because a kind has to be one value for anything to be matched against it.
 var (
 	ErrUsage    = errors.New("命令行无法解析")
 	ErrNotFound = errors.New("找不到指定的对象")
@@ -87,13 +94,15 @@ var sentinels = map[Code]error{
 
 // Sentinel hands back the value that stands for a kind.
 //
-// A fresh value is handed out each time, so that no caller can hold on to the one the
-// table itself keeps.
+// The value comes out of the table built when the program started, so every caller
+// asking about the same kind is handed the same value and the standard matching can
+// answer. Handing back something newly made here would make every such question
+// answer no, however the failure was built.
 func Sentinel(code Code) error {
 	if one, ok := sentinels[code]; ok {
-		return errors.New(one.Error())
+		return one
 	}
-	return errors.New(ErrInternal.Error())
+	return ErrInternal
 }
 
 // Fault is one failure: a code, what happened, and possibly the failure underneath.
