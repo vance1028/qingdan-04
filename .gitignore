@@ -1,0 +1,6 @@
+/qingdan
+/qingdan.exe
+/out/
+*.tmp
+*.test
+*.exe
